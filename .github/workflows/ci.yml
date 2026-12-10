@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  # Trusted repository pushes provide the PR head check without running fork workflows on persistent runners.
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate guidelines
+    runs-on: [self-hosted, macOS, ARM64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate
+        run: |
+          git --version
+          swift --version
+          gh --version
+          Scripts/validate_ci_runners.swift
+          Tests/run_tests.swift
+          Tests/run_review_policy_tests.swift
+          Tests/run_git_format_tests.swift
+          Scripts/validate_guidelines.swift
+          Scripts/sync_codex_review_policy.swift check --local-source . --profile central
+
+  review-policy:
+    name: Review policy
+    needs: [validate]
+    if: ${{ always() }}
+    runs-on: [self-hosted, macOS, ARM64]
+    permissions: {}
+    steps:
+      - name: Require CI to pass
+        env:
+          CI_PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+        run: |
+          if [[ "$CI_PASSED" != "true" ]]; then
+            echo "::error::A CI job failed, was cancelled, or was skipped."
+            exit 1
+          fi
