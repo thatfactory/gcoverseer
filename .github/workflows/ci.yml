@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Validate latest Codex review policy
-        uses: thatfactory/agent-guidelines/.github/actions/codex-review-policy@1c957669005eea010131c53f0a4146db2ccf7859
+        uses: thatfactory/agent-guidelines/.github/actions/codex-review-policy@77f5b5f3a6ca6932d7e8405684bf00740d6864c1
         with:
           profile: full
       - name: Validate Consumer Integration
@@ -56,7 +56,7 @@ jobs:
     name: Review policy
     needs: [swift-format, test]
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS]
     permissions: {}
     steps:
       - name: Require CI to pass

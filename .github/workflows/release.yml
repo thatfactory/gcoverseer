@@ -34,7 +34,7 @@ jobs:
 
   notify_package_collection:
     name: Notify Package Collection
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS]
     needs: test
     steps:
       - name: Trigger Swift Package Collection Rebuild
