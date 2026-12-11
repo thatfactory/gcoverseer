@@ -8,10 +8,12 @@ import Foundation
 #endif
 
 let guidelinesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+let checkoutContractBegin = "<!-- BEGIN THATFACTORY TASK CHECKOUT CONTRACT v1 -->"
+let checkoutContractEnd = "<!-- END THATFACTORY TASK CHECKOUT CONTRACT v1 -->"
 let contractBegin = "<!-- BEGIN THATFACTORY CODE REVIEW CONTRACT v3 -->"
 let contractEnd = "<!-- END THATFACTORY CODE REVIEW CONTRACT v3 -->"
-let lifecycleContractBegin = "<!-- BEGIN THATFACTORY PR LIFECYCLE CONTRACT v1 -->"
-let lifecycleContractEnd = "<!-- END THATFACTORY PR LIFECYCLE CONTRACT v1 -->"
+let lifecycleContractBegin = "<!-- BEGIN THATFACTORY PR LIFECYCLE CONTRACT v2 -->"
+let lifecycleContractEnd = "<!-- END THATFACTORY PR LIFECYCLE CONTRACT v2 -->"
 let documentationContractBegin = "<!-- BEGIN THATFACTORY DOCUMENTATION MAINTENANCE CONTRACT v1 -->"
 let documentationContractEnd = "<!-- END THATFACTORY DOCUMENTATION MAINTENANCE CONTRACT v1 -->"
 let externalDependencyContractBegin = "<!-- BEGIN THATFACTORY EXTERNAL DEPENDENCY CONTRACT v2 -->"
@@ -336,6 +338,7 @@ func validateConsumerSetup(
     var swiftFormatAdopted = requireSwiftFormat
     if let template, let agents {
         let contracts = [
+            (checkoutContractBegin, checkoutContractEnd, "task-checkout"),
             (contractBegin, contractEnd, "code-review"),
             (lifecycleContractBegin, lifecycleContractEnd, "PR-lifecycle"),
             (documentationContractBegin, documentationContractEnd, "documentation-maintenance"),

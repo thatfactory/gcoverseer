@@ -31,6 +31,10 @@ func run(_ arguments: [String], directory: URL = repositoryRoot) throws -> Comma
     process.currentDirectoryURL = directory
     process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
     process.arguments = arguments
+    var environment = ProcessInfo.processInfo.environment
+    environment["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    environment["GIT_CONFIG_NOSYSTEM"] = "1"
+    process.environment = environment
     process.standardOutput = output
     process.standardError = output
     try process.run()
@@ -152,6 +156,31 @@ let tests: [(String, () throws -> Void)] = [
                     try require(result.output.contains("missing networking requirement"), result.output)
                     try write(original, to: file)
                 }
+            }
+        }
+    ),
+    (
+        "consumer validator rejects missing or weakened task checkout instructions",
+        {
+            try withTemporaryDirectory { root in
+                try createConsumerFixture(at: root, isPackage: true)
+                let agents = root.appendingPathComponent("AGENTS.md")
+                let original = try String(contentsOf: agents, encoding: .utf8)
+                let command = [script("Scripts/validate_consumer_setup.swift"), "--consumer-root", root.path]
+                let begin = "<!-- BEGIN THATFACTORY TASK CHECKOUT CONTRACT v1 -->"
+                let end = "<!-- END THATFACTORY TASK CHECKOUT CONTRACT v1 -->"
+                guard let start = original.range(of: begin), let finish = original.range(of: end) else {
+                    throw TestFailure(description: "missing task checkout contract in template")
+                }
+                try write(original.replacingCharacters(in: start.lowerBound..<finish.upperBound, with: ""), to: agents)
+                let missing = try run(command)
+                try require(!missing.succeeded && missing.output.contains(begin), missing.output)
+                try write(
+                    original.replacingOccurrences(
+                        of: "only when the owner explicitly requests one", with: "when useful"), to: agents)
+                let drift = try run(command)
+                try require(
+                    !drift.succeeded && drift.output.contains("task-checkout contract does not match"), drift.output)
             }
         }
     ),
@@ -307,6 +336,51 @@ let tests: [(String, () throws -> Void)] = [
         }
     ),
     (
+        "SwiftUI-first validator rejects missing policy and audit safeguards",
+        {
+            let mutations: [(String, [String])] = [
+                (
+                    "Guidelines/Swift/SwiftUI.md",
+                    [
+                        "unless the required behavior cannot be implemented with public SwiftUI APIs",
+                        "A UIKit implementation being Apple-native does not satisfy this SwiftUI-first requirement",
+                        "If SwiftUI can implement the behavior, use it; do not request a convenience exception",
+                        "obtain explicit repository-owner approval and record a durable consumer exception",
+                        "Approval alone does not replace capability-gap evidence",
+                        "Do not bypass this rule through controller introspection",
+                    ]
+                ),
+                (
+                    ".agents/skills/agent-guidelines-audit/SKILL.md",
+                    [
+                        "Perform the mandatory [SwiftUI-first implementation check]",
+                        "Follow wrappers and relevant dependency calls to their implementation",
+                        "Require current documentation or reproducible evidence that SwiftUI cannot meet the requirement",
+                        "When SwiftUI can implement the behavior, require the in-scope implementation to use SwiftUI",
+                        "UIKit/AppKit interoperability without a demonstrated SwiftUI capability gap blocks audit completion",
+                        "verify explicit repository-owner approval before implementation",
+                    ]
+                ),
+            ]
+            try withTemporaryDirectory { temporary in
+                let fixture = temporary.appendingPathComponent("repository")
+                try copyRepositoryFixture(to: fixture)
+                for (path, fragments) in mutations {
+                    let file = fixture.appendingPathComponent(path)
+                    let contents = try String(contentsOf: file, encoding: .utf8)
+                    for fragment in fragments {
+                        try require(contents.contains(fragment), "missing test fixture text: \(fragment)")
+                        try write(contents.replacingOccurrences(of: fragment, with: "REMOVED"), to: file)
+                        let result = try run([fixture.appendingPathComponent("Scripts/validate_guidelines.swift").path])
+                        try require(!result.succeeded, "SwiftUI-first mutation unexpectedly passed: \(fragment)")
+                        try require(result.output.contains("missing SwiftUI-first requirement"), result.output)
+                        try write(contents, to: file)
+                    }
+                }
+            }
+        }
+    ),
+    (
         "native-component validator rejects policy and decision drift",
         {
             let mutations = [
@@ -428,6 +502,22 @@ let tests: [(String, () throws -> Void)] = [
                     "Review completed for an old head | Completed for new head"
                 ),
                 (
+                    "Missing, failed, or incomplete local review | Pending",
+                    "Missing, failed, or incomplete local review | Satisfied"
+                ),
+                (
+                    "Review tied to a stale base or head without verified closure | Pending",
+                    "Review tied to a stale base or head without verified closure | Satisfied"
+                ),
+                (
+                    "Completed local review for the verified base and head with dispositioned findings | Satisfied when all blockers are cleared",
+                    "Completed local review for the verified base and head with dispositioned findings | Pending"
+                ),
+                (
+                    "For `sha256`, use [local Codex review]",
+                    "For `sha256`, use [hosted Codex review]"
+                ),
+                (
                     "An identical fingerprint causes no substantive re-analysis or user notification",
                     "An identical fingerprint may trigger another notification"
                 ),
@@ -448,6 +538,33 @@ let tests: [(String, () throws -> Void)] = [
                     let result = try run([fixture.appendingPathComponent("Scripts/validate_guidelines.swift").path])
                     try require(!result.succeeded, "review scenario mutation unexpectedly passed: \(original)")
                     try require(result.output.contains("Codex review"), result.output)
+                }
+            }
+        }
+    ),
+    (
+        "consumer validator requires one current PR lifecycle contract",
+        {
+            try withTemporaryDirectory { consumer in
+                try createConsumerFixture(at: consumer, isPackage: false)
+                let agents = consumer.appendingPathComponent("AGENTS.md")
+                let contents = try String(contentsOf: agents, encoding: .utf8)
+                let v2 = "THATFACTORY PR LIFECYCLE CONTRACT v2"
+                let v1 = "THATFACTORY PR LIFECYCLE CONTRACT v1"
+                let obsolete =
+                    "<!-- BEGIN \(v1) -->\n## Pull Request Lifecycle\n\nObsolete policy.\n<!-- END \(v1) -->\n"
+                let command = [script("Scripts/validate_consumer_setup.swift"), "--consumer-root", consumer.path]
+                let baseline = try run(command)
+                try require(baseline.succeeded, baseline.output)
+                let mutations = [
+                    (contents.replacingOccurrences(of: v2, with: v1), "expected exactly one '<!-- BEGIN \(v2) -->'"),
+                    (contents + "\n" + obsolete, "obsolete or duplicate pr lifecycle contract"),
+                ]
+                for (mutated, diagnostic) in mutations {
+                    try write(mutated, to: agents)
+                    let result = try run(command)
+                    try require(!result.succeeded, "stale or duplicate PR lifecycle contract passed")
+                    try require(result.output.contains(diagnostic), result.output)
                 }
             }
         }
@@ -623,21 +740,80 @@ let tests: [(String, () throws -> Void)] = [
         }
     ),
     (
-        "repository validator rejects missing package emoji uniqueness policy",
+        "repository validator preserves local and public collection package logging checks",
         {
+            let packageGuide = "Guidelines/Packages.md"
+            let loggingGuide = "Guidelines/Logging.md"
+            let audit = ".agents/skills/agent-guidelines-audit/SKILL.md"
+            let mutations = [
+                (
+                    packageGuide,
+                    "Repository visibility, version tags, and GitHub releases alone do not establish participation",
+                    "separate release and collection enrollment"
+                ),
+                (
+                    packageGuide,
+                    "Skip public collection lookups and updates for those packages",
+                    "private package collection exclusion"
+                ),
+                (
+                    packageGuide,
+                    "The canonical emoji must be unique among registered packages",
+                    "collection emoji uniqueness"
+                ),
+                (loggingGuide, "verify both against the package's emitted logs", "local emoji and subsystem evidence"),
+                (
+                    loggingGuide, "Packages outside the public collection may intentionally share an emoji",
+                    "shared emoji scope"
+                ),
+                (
+                    loggingGuide, "Use a distinct subsystem when the log view displays it",
+                    "visible shared emoji identifiers"
+                ),
+                (audit, "before any collection access", "participation before collection access"),
+                (audit, "skip public collection lookups and updates", "private package audit scope"),
+                (
+                    audit,
+                    "Never send private package names, repository URLs, or other identifying metadata to the public collection",
+                    "private package metadata protection"
+                ),
+                (
+                    audit,
+                    "Missing local evidence or a mismatch blocks every package that emits logs",
+                    "local logging mismatch stopping rule"
+                ),
+                (
+                    audit, "confirm a stable package identifier is visible in representative logs",
+                    "shared emoji evidence"
+                ),
+                (audit, "A missing rationale or indistinguishable output", "shared emoji stopping rule"),
+                (
+                    audit, "For participating packages, enumerate the registered entries",
+                    "scoped collection entry enumeration"
+                ),
+                (audit, "remove U+FE0E and U+FE0F from each registered emoji", "selector-equivalent collision audit"),
+                (
+                    audit, "A missing required entry, unavailable current registry",
+                    "participating package stopping rule"
+                ),
+            ]
             try withTemporaryDirectory { temporary in
                 let fixture = temporary.appendingPathComponent("repository")
                 try copyRepositoryFixture(to: fixture)
-                let guideline = fixture.appendingPathComponent("Guidelines/Packages.md")
-                var contents = try String(contentsOf: guideline, encoding: .utf8)
-                contents = contents.replacingOccurrences(
-                    of: "Each package emoji must be unique across ThatFactory",
-                    with: "Package emojis should be recognizable"
-                )
-                try write(contents, to: guideline)
-                let result = try run([fixture.appendingPathComponent("Scripts/validate_guidelines.swift").path])
-                try require(!result.succeeded, "missing package emoji uniqueness policy unexpectedly passed")
-                try require(result.output.contains("missing package emoji uniqueness policy"), result.output)
+                let validator = fixture.appendingPathComponent("Scripts/validate_guidelines.swift").path
+                let baseline = try run([validator])
+                try require(baseline.succeeded, baseline.output)
+                for (path, fragment, requirement) in mutations {
+                    let file = fixture.appendingPathComponent(path)
+                    let original = try String(contentsOf: file, encoding: .utf8)
+                    try require(original.contains(fragment), "missing test fixture text: \(fragment)")
+                    try write(original.replacingOccurrences(of: fragment, with: "REMOVED"), to: file)
+                    let result = try run([validator])
+                    try require(!result.succeeded, "missing \(requirement) unexpectedly passed")
+                    try require(
+                        result.output.contains("\(path): missing package logging policy \(requirement)"), result.output)
+                    try write(original, to: file)
+                }
             }
         }
     ),
@@ -678,25 +854,6 @@ let tests: [(String, () throws -> Void)] = [
         }
     ),
     (
-        "repository validator rejects package emoji audit drift",
-        {
-            try withTemporaryDirectory { temporary in
-                let fixture = temporary.appendingPathComponent("repository")
-                try copyRepositoryFixture(to: fixture)
-                let skill = fixture.appendingPathComponent(".agents/skills/agent-guidelines-audit/SKILL.md")
-                var contents = try String(contentsOf: skill, encoding: .utf8)
-                contents = contents.replacingOccurrences(
-                    of: "Enumerate the registered package entries",
-                    with: "Inspect the package registry"
-                )
-                try write(contents, to: skill)
-                let result = try run([fixture.appendingPathComponent("Scripts/validate_guidelines.swift").path])
-                try require(!result.succeeded, "package emoji audit drift unexpectedly passed")
-                try require(result.output.contains("missing package emoji registry enumeration"), result.output)
-            }
-        }
-    ),
-    (
         "repository validator rejects missing observability adoption guidance",
         {
             try withTemporaryDirectory { temporary in
@@ -731,6 +888,76 @@ let tests: [(String, () throws -> Void)] = [
                     result.output.contains("missing untrusted-code runner isolation"),
                     result.output
                 )
+            }
+        }
+    ),
+    (
+        "repository validator rejects hosted review-policy drift and missing runner evidence",
+        {
+            let mutations = [
+                (
+                    "Guidelines/CICD.md",
+                    "runs-on: [self-hosted, macOS]",
+                    "runs-on: ubuntu-latest",
+                    "missing self-hosted aggregate check example"
+                ),
+                (
+                    "ReviewPolicy/README.md",
+                    "The caller's workflow controls runner placement.",
+                    "Add a small hosted `macos-latest` job when the repository has none.",
+                    "obsolete hosted review-policy bootstrap fallback"
+                ),
+                (
+                    ".agents/skills/agent-guidelines-audit/SKILL.md",
+                    "verify the actual runner assignment",
+                    "verify that CI is green",
+                    "missing review-policy runner placement evidence"
+                ),
+            ]
+            for (relativePath, original, replacement, diagnostic) in mutations {
+                try withTemporaryDirectory { temporary in
+                    let fixture = temporary.appendingPathComponent("repository")
+                    try copyRepositoryFixture(to: fixture)
+                    let file = fixture.appendingPathComponent(relativePath)
+                    let contents = try String(contentsOf: file, encoding: .utf8)
+                    try require(contents.contains(original), "missing runner rule in \(relativePath)")
+                    try write(contents.replacingOccurrences(of: original, with: replacement), to: file)
+                    let result = try run([fixture.appendingPathComponent("Scripts/validate_guidelines.swift").path])
+                    try require(!result.succeeded, "review-policy runner drift unexpectedly passed in \(relativePath)")
+                    try require(result.output.contains(diagnostic), result.output)
+                }
+            }
+        }
+    ),
+    (
+        "CI runner validator rejects literal hosted macOS selectors",
+        {
+            try withTemporaryDirectory { repository in
+                let workflow = repository.appendingPathComponent(".github/workflows/ci.yml")
+                let command = [script("Scripts/validate_ci_runners.swift"), repository.path]
+                let workflowPrefix = "name: CI\non: push\njobs:\n  validate:\n"
+                let conforming = """
+                      runs-on: [self-hosted, macOS, ARM64] # macos-latest is a hosted label
+                      steps:
+                        - run: |
+                            printf 'Example follows\\n'
+                            runs-on: macos-latest
+                    """
+                try write(workflowPrefix + conforming + "\n", to: workflow)
+                let baseline = try run(command)
+                try require(baseline.succeeded, baseline.output)
+                let violations = [
+                    ("    runs-on: macos-latest", "macos-latest"),
+                    ("    runs-on: ['macos-26-intel']", "macos-26-intel"),
+                    ("    runs-on:\n      labels: xcode-27", "xcode-27"),
+                    ("    runs-on: >-\n      macos-15", "macos-15"),
+                ]
+                for (selector, label) in violations {
+                    try write(workflowPrefix + selector + "\n", to: workflow)
+                    let result = try run(command)
+                    try require(result.status == 1, "hosted macOS selector unexpectedly passed: \(selector)")
+                    try require(result.output.contains("hosted macOS runner label '\(label)'"), result.output)
+                }
             }
         }
     ),

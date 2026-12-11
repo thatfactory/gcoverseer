@@ -1,5 +1,9 @@
 # Development
 
+## Starting a task
+
+Apply the [task checkout instructions](../Templates/AGENTS.md#task-checkout) from the repository root `AGENTS.md` before updating guidelines or beginning implementation. Run `git status --short --branch --untracked-files=all` in the checkout the owner uses. Once it is clean, a command such as `git switch --no-track -c <task-branch> origin/main` after a fetch starts the branch at the remote tip without moving local `main`. Substitute the repository's actual remote and default branch. Using a remote tip still requires a clean working directory and index.
+
 ## Reusability first
 
 When developing a new feature or responding to a feature request, consider shared code first. If the code fits an existing package, suggest extending that package instead of adding the implementation directly to an application. Also consider whether the change belongs in a new Swift package, even when that package does not exist yet. Prefer reusable, focused package APIs when they can serve more than one consumer.

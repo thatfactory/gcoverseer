@@ -61,6 +61,7 @@ The subtree does not automatically import every guide into an agent's context. A
 ## Guideline catalog
 
 - [Agent workflow and tool execution](Guidelines/AgentWorkflow.md)
+- [Animations](Guidelines/Design/Animations.md)
 - [App Store metadata](Guidelines/AppStore.md)
 - [CI/CD](Guidelines/CICD.md)
 - [Codex review policy](ReviewPolicy/README.md)
@@ -80,22 +81,34 @@ The subtree does not automatically import every guide into an agent's context. A
 - [Swift style](Guidelines/Swift/SwiftStyle.md)
 - [SwiftUI](Guidelines/Swift/SwiftUI.md)
 - [Unit and integration testing](Guidelines/Testing/UnitTesting.md)
+- [User experience](Guidelines/Design/UX.md)
 - [Xcode MCP and visual verification](Guidelines/Xcode/MCP.md)
 - [Xcode project settings](Guidelines/Xcode/ProjectSettings.md)
 - [Xcode security audits](Guidelines/Xcode/Security.md)
 
-Only reference the guides that apply. Agent workflow normally applies to both applications and packages. A UI-agnostic package normally also uses Swift, style, testing, documentation, logging, packages, CI/CD, and Xcode guidance, but not Redux or SwiftUI guidance.
+Only reference the guides that apply. Agent workflow normally applies to both applications and packages. App and game interface work uses the Design guides alongside the relevant implementation guide. A UI-agnostic package normally also uses Swift, style, testing, documentation, logging, packages, CI/CD, and Xcode guidance, but not Design, Redux, or SwiftUI guidance.
 
 ## Add to a consumer
 
-From the consumer repository root, install a tagged release:
+Start a new repository with the [Git object format default](Guidelines/Git/Repositories.md#git-object-format-for-new-repositories) and create an initial commit before importing the subtree. In the consumer checkout, run `git rev-parse --show-object-format` to choose the release source. From a SHA-1 repository, install a tagged release directly:
 
 ```sh
 git subtree add \
   --prefix=AgentGuidelines \
   https://github.com/thatfactory/agent-guidelines.git \
-  0.0.48 \
+  0.0.60 \
   --squash
+```
+
+From a SHA-256 repository, set `version` to the tag above and use its attested release asset. Use a recent GitHub CLI with `gh release verify-asset` and an empty temporary download directory. Continue to the import only if verification succeeds.
+
+```sh
+bundle_dir="$(mktemp -d)" &&
+gh release download "$version" --repo thatfactory/agent-guidelines \
+  --pattern agent-guidelines-sha256.bundle --dir "$bundle_dir" &&
+bundle="$bundle_dir/agent-guidelines-sha256.bundle" &&
+gh release verify-asset "$version" "$bundle" --repo thatfactory/agent-guidelines &&
+git subtree add --prefix=AgentGuidelines "$bundle" "refs/tags/$version" --squash
 ```
 
 Swift consumers that adopt the shared formatter expose its configuration at the repository root so Xcode and other tools discover it:
@@ -112,7 +125,9 @@ Keep the subtree tracked, but add this to the consumer's tracked `.gitattributes
 AgentGuidelines/** linguist-generated
 ```
 
-Copy and adapt [the consumer template](Templates/AGENTS.md). Keep the consumer file small: describe the product or package, map its concrete physical folders, point to the applicable shared guides, and state only genuine exceptions. Keep the version-marked code-review contract, PR-lifecycle contract, documentation-maintenance contract, external-dependency contract, and runtime-observability contract directly in the repository-root `AGENTS.md`; Markdown links to shared guides are navigation, not automatic instruction includes.
+Copy and adapt [the consumer template](Templates/AGENTS.md). Place its marked [Task checkout section](Templates/AGENTS.md#task-checkout) near the top of the repository-root `AGENTS.md` so agents see it before choosing where to work. Keep the version-marked code-review contract, PR-lifecycle contract, documentation-maintenance contract, external-dependency contract, and runtime-observability contract directly in that file as well. Use the rest of the file for product context, physical folders, applicable guides, and local exceptions.
+
+For a new or existing SHA-256 GitHub consumer, complete the [Codex Cloud automatic review setup](Guidelines/GitHub/PullRequests.md#configure-automatic-review-for-sha-256-repositories) when adopting this guidance.
 
 Copy the shared [`.gitignore` template](Templates/.gitignore) into a new Xcode project or Swift package. Keep authored project files, workspaces, and package lockfiles eligible for version control, and follow the [Git ignore guidance](Guidelines/Git/IgnoreFiles.md) when an established consumer needs an additional project-specific rule.
 
@@ -146,21 +161,27 @@ Validate the checked-in consumer integration directly or through the completion-
 AgentGuidelines/Scripts/validate_consumer_setup.swift
 ```
 
-The native Swift validator checks the version-marked root Code Review, PR Lifecycle, Documentation Maintenance, External Dependency, and Runtime Observability contracts, Codex subtree-review scope, `.gitattributes`, local guide links, and the audit-skill symlink. When the root `AGENTS.md` links the shared Swift-format guide, it also requires both configuration symlinks and a non-mutating `lint-strict` CI invocation. Pass `--require-swift-format` only when auditing formatter adoption before adding that guide link.
+The native Swift validator checks the version-marked root Task Checkout, Code Review, PR Lifecycle, Documentation Maintenance, External Dependency, and Runtime Observability contracts, Codex subtree-review scope, `.gitattributes`, local guide links, and the audit-skill symlink. When the root `AGENTS.md` links the shared Swift-format guide, it also requires both configuration symlinks and a non-mutating `lint-strict` CI invocation. Pass `--require-swift-format` only when auditing formatter adoption before adding that guide link.
 
 ## Update a consumer
 
-Review the target release's changelog, then pull it deliberately:
+Review the target release's changelog and verify the current committed subtree using the [provenance check](Guidelines/GitHub/PullRequests.md#consumer-subtree-review-scope). When the previous subtree commits are available, pull the release from a SHA-1 checkout:
 
 ```sh
 git subtree pull \
   --prefix=AgentGuidelines \
   https://github.com/thatfactory/agent-guidelines.git \
-  0.0.48 \
+  0.0.60 \
   --squash
 ```
 
-Confirm `AgentGuidelines/VERSION`, review the subtree diff, synchronize the marked code-review contract, PR-lifecycle contract, documentation-maintenance contract, external-dependency contract, and runtime-observability contract when their versions change, run `AgentGuidelines/Scripts/validate_consumer_setup.swift`, and run the consumer's relevant tests. Keep the subtree update in its own commit, and identify the old and new versions plus the central release or pull request in the consumer pull-request description. Updates are intentionally not automatic: one guideline release cannot silently change every project.
+For SHA-256, download and verify the target bundle using the installation steps. Run `git subtree pull --prefix=AgentGuidelines "$bundle" "refs/tags/$version" --squash`.
+
+A history converted from SHA-1 can retain SHA-1 subtree trailers, and a squash merge can drop the previous subtree commits. If either condition prevents a pull, verify the installed tree first. For an older SHA-256 subtree, the target release's verified bundle can supply the installed tag through the provenance verifier's final argument. On the clean update branch, remove `AgentGuidelines/` with `git rm -r -- AgentGuidelines`, commit that removal, then re-import the target with the format-specific `git subtree add` command above. Verify the final tree and the PR diff. Where the merge policy preserves subtree commits, later updates can use `git subtree pull`. Squash-only repositories can repeat the verified re-import when needed.
+
+Confirm `AgentGuidelines/VERSION` and review the subtree diff. Copy the marked [Task checkout section](Templates/AGENTS.md#task-checkout) near the top of the project's own `AGENTS.md` when first adopting it. Synchronize new or revised root contracts from the template, run `AgentGuidelines/Scripts/validate_consumer_setup.swift`, and run the consumer's relevant tests. Keep the subtree update separate from unrelated changes, and identify the old and new versions plus the central release or pull request in the consumer pull-request description.
+
+For managed Codex review instructions, use the [review-policy synchronizer](ReviewPolicy/README.md#profiles-and-synchronization) to update the contracts and published provenance together. Check freshness on the current PR head before merging.
 
 When first adopting [Networking](Guidelines/Networking.md), synchronize external-dependency contract v2 and perform the [networking adoption audit](.agents/skills/agent-guidelines-audit/SKILL.md#audit-networking), including existing paths and any explicitly approved migration deferrals.
 

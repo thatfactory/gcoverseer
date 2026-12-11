@@ -1,6 +1,14 @@
 # Git Repositories
 
-Use these rules when cloning repositories or configuring remotes.
+Use these rules when creating or cloning repositories or configuring remotes.
+
+## Git object format for new repositories
+
+Create new ThatFactory repositories with SHA-256 by default, including repositories adopting the review-only profile. Select SHA-256 explicitly in GitHub's creation form or pass `hash_algorithm: "sha256"` to the [repository creation API](https://docs.github.com/en/rest/repos/repos#create-an-organization-repository). For a local-first project, initialize with `git init --object-format=sha256`. Use Git 2.41 or later when cloning an empty SHA-256 repository.
+
+Verify the format before importing history or pushing the first commit. Read the local value with `git rev-parse --show-object-format` and the GitHub value for the intended remote with `gh api repos/OWNER/REPO/hash-algorithm --jq .hash_algorithm`. GitHub sets the format at creation and forks inherit their upstream's format. [GitHub repository documentation](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories)
+
+Use SHA-1 for a new repository only with owner approval for a concrete compatibility reason, and record that decision in the repository's `AGENTS.md`. Existing SHA-1 repositories can continue to use their current format and adopt tagged guideline releases.
 
 ## SSH-first cloning
 

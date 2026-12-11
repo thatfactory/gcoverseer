@@ -34,6 +34,7 @@ let developmentGuideline = root.appendingPathComponent("Guidelines/Development.m
 let cicdGuideline = root.appendingPathComponent("Guidelines/CICD.md")
 let documentationGuideline = root.appendingPathComponent("Guidelines/Documentation.md")
 let packagesGuideline = root.appendingPathComponent("Guidelines/Packages.md")
+let loggingGuideline = root.appendingPathComponent("Guidelines/Logging.md")
 let agentsTemplate = root.appendingPathComponent("Templates/AGENTS.md")
 let pullRequestsGuideline = root.appendingPathComponent("Guidelines/GitHub/PullRequests.md")
 let gitignoreTemplate = root.appendingPathComponent("Templates/.gitignore")
@@ -578,13 +579,71 @@ func validatePackageCompilerSettingsGuideline(_ errors: inout [String]) {
     for feature in packageUpcomingFeatures where !contents.contains(".enableUpcomingFeature(\"\(feature)\")") {
         errors.append("Guidelines/Packages.md: missing required SwiftPM upcoming feature '\(feature)'")
     }
-    let emojiRequired = [
-        "Each package emoji must be unique across ThatFactory": "uniqueness policy",
-        "visually identical emoji spellings": "presentation-selector collision policy",
-        "matching Swift Package Collection entry": "registry synchronization",
+}
+
+/// Validates the local package logging baseline and the scope of public collection verification.
+func validatePackageLoggingPolicy(_ errors: inout [String]) {
+    let contracts: [(URL, [String: String])] = [
+        (
+            packagesGuideline,
+            [
+                "owner-approved distribution decision recorded in local instructions or documentation":
+                    "recorded collection participation",
+                "Repository visibility, version tags, and GitHub releases alone do not establish participation":
+                    "separate release and collection enrollment",
+                "Packages outside that distribution scope can satisfy the logging requirements with local evidence":
+                    "private or unlisted package acceptance",
+                "Skip public collection lookups and updates for those packages": "private package collection exclusion",
+                "For participating packages that emit logs, check the registered entries": "collection check scope",
+                "The canonical emoji must be unique among registered packages": "collection emoji uniqueness",
+                "U+FE0E or U+FE0F": "presentation-selector collision policy",
+                "its emoji to match the locally documented and emitted emoji": "collection entry agreement",
+            ]
+        ),
+        (
+            loggingGuideline,
+            [
+                "Declare the canonical emoji and subsystem in the package's local instructions or documentation and verify both against the package's emitted logs":
+                    "local emoji and subsystem evidence",
+                "](Packages.md#public-collection-distribution) only to participating packages": "collection scope link",
+                "Local logging evidence is sufficient for packages outside that distribution scope":
+                    "local logging evidence acceptance",
+                "Packages outside the public collection may intentionally share an emoji": "shared emoji scope",
+                "Document why the emoji is shared and how each package stays distinguishable": "shared emoji rationale",
+                "Use a distinct subsystem when the log view displays it, or add a stable package label":
+                    "visible shared emoji identifiers",
+            ]
+        ),
+        (
+            auditSkill,
+            [
+                "perform the [package logging identity check](#audit-package-logging-identity)":
+                    "mandatory package logging identity audit",
+                "## Audit package logging identity": "package logging audit section",
+                "Missing local evidence or a mismatch blocks every package that emits logs":
+                    "local logging mismatch stopping rule",
+                "before any collection access": "participation before collection access",
+                "skip public collection lookups and updates": "private package audit scope",
+                "Never send private package names, repository URLs, or other identifying metadata to the public collection":
+                    "private package metadata protection",
+                "verify the documented rationale and confirm a stable package identifier is visible in representative logs":
+                    "shared emoji evidence",
+                "A missing rationale or indistinguishable output blocks the affected package":
+                    "shared emoji stopping rule",
+                "For participating packages, enumerate the registered entries on the collection's current `main` branch":
+                    "scoped collection entry enumeration",
+                "remove U+FE0E and U+FE0F from each registered emoji": "selector-equivalent collision audit",
+                "require each resulting emoji to identify only one package": "collection uniqueness audit",
+                "A missing required entry, unavailable current registry, registry mismatch, or emoji collision blocks audit completion and release readiness for participating packages":
+                    "participating package stopping rule",
+            ]
+        ),
     ]
-    for (value, description) in emojiRequired where !contents.contains(value) {
-        errors.append("Guidelines/Packages.md: missing package emoji \(description): '\(value)'")
+    for (file, required) in contracts {
+        guard let contents = readText(file, errors: &errors) else { continue }
+        for (value, description) in required where !contents.contains(value) {
+            errors.append("\(relativePath(file)): missing package logging policy \(description): '\(value)'")
+        }
     }
 }
 
@@ -634,6 +693,12 @@ func validateExternalDependencyPolicy(_ errors: inout [String]) {
         let required = [
             "## Tooling and automation": "CI/CD tooling policy section",
             "## Private repository dependencies": "private repository dependency authentication section",
+            "### Review policy runners": "required review-policy runner selection",
+            "Every GitHub Actions job that can run on macOS must use approved self-hosted macOS capacity":
+                "self-hosted macOS requirement",
+            "never approve untrusted fork workflows": "persistent runner fork protection",
+            "every job it depends on through `needs`": "review-policy prerequisite coverage",
+            "runs-on: [self-hosted, macOS]": "self-hosted aggregate check example",
             "Fastlane is forbidden": "forbidden delivery tooling",
             "xcode-cloud-mcp": "first-party Xcode Cloud tooling",
             "app-store-connect-mcp": "first-party App Store tooling",
@@ -720,12 +785,58 @@ func validateNetworkingPolicy(_ errors: inout [String]) {
     }
 }
 
+/// Protects the SwiftUI-first threshold and its mandatory completion-audit gate.
+func validateSwiftUIFirstPolicy(_ errors: inout [String]) {
+    let requirements: [(URL, [String])] = [
+        (
+            swiftUIGuideline,
+            [
+                "## SwiftUI-first implementation",
+                "Implement a SwiftUI application's UI with SwiftUI",
+                "`UIViewRepresentable`, `UIViewControllerRepresentable`",
+                "`NSViewRepresentable`, `NSViewControllerRepresentable`",
+                "`UIHostingController`, `NSHostingController`",
+                "unless the required behavior cannot be implemented with public SwiftUI APIs",
+                "A UIKit implementation being Apple-native does not satisfy this SwiftUI-first requirement",
+                "including compositions of those APIs",
+                "If SwiftUI can implement the behavior, use it; do not request a convenience exception",
+                "obtain explicit repository-owner approval and record a durable consumer exception",
+                "Approval alone does not replace capability-gap evidence",
+                "Do not bypass this rule through controller introspection",
+                "Unjustified interoperability blocks completion",
+            ]
+        ),
+        (
+            auditSkill,
+            [
+                "Perform the mandatory [SwiftUI-first implementation check]",
+                "## Audit SwiftUI-first implementation",
+                "Guidelines/Swift/SwiftUI.md#swiftui-first-implementation",
+                "Follow wrappers and relevant dependency calls to their implementation",
+                "Include directly affected existing bridges rather than grandfathering them",
+                "Require current documentation or reproducible evidence that SwiftUI cannot meet the requirement",
+                "When SwiftUI can implement the behavior, require the in-scope implementation to use SwiftUI",
+                "UIKit/AppKit interoperability without a demonstrated SwiftUI capability gap blocks audit completion",
+                "verify explicit repository-owner approval before implementation",
+                "Approval alone does not replace capability-gap evidence",
+                "Keep approved interoperability limited to the missing capability",
+            ]
+        ),
+    ]
+    for (url, fragments) in requirements {
+        guard let contents = readText(url, errors: &errors) else { continue }
+        for fragment in fragments where !contents.contains(fragment) {
+            errors.append("\(relativePath(url)): missing SwiftUI-first requirement '\(fragment)'")
+        }
+    }
+}
+
 /// Protects the native-component decision, ownership, and runtime-evidence policy.
 func validateNativeComponentPolicy(_ errors: inout [String]) {
     guard let contents = readText(swiftUIGuideline, errors: &errors) else { return }
     let required = [
         "## Native components and presentation",
-        "Prefer native SwiftUI or platform controls and presentation APIs",
+        "Use native SwiftUI controls and presentation APIs in SwiftUI applications",
         "sheets, alerts, confirmation dialogs, navigation, menus, pickers, popovers",
         "Custom fonts, button styles, and content inside a native sheet are compatible",
         "Do not substitute a sheet-shaped `ZStack`, offset animation, or custom scrim",
@@ -890,10 +1001,6 @@ func validateAuditSkill(_ errors: inout [String]) {
         "AppLogger": "AppLogger integration audit",
         "Logging.md": "shared Logging guide reference",
         "Dependency declaration and target linkage alone": "lifecycle observability coverage audit",
-        "Enumerate the registered package entries": "package emoji registry enumeration",
-        "visually identical presentation-selector variants as a collision":
-            "package emoji presentation-selector collision audit",
-        "blocks audit completion and release readiness": "package emoji audit stopping rule",
         "## Audit documentation consistency": "documentation drift audit",
         "Known stale documentation blocks completion": "stale documentation stopping rule",
         "## Audit documentation formatting": "documentation formatting audit",
@@ -930,6 +1037,12 @@ func validateAuditSkill(_ errors: inout [String]) {
         "git ls-files": "tracked-file safety check",
         "CocoaPods or Carthage": "forbidden package-manager audit",
         "Guidelines/CICD.md": "shared CI/CD guide reference",
+        "## Audit macOS runner placement": "macOS runner audit",
+        "Guidelines/CICD.md#macos-runner-selection": "canonical macOS runner guidance",
+        "Scripts/validate_ci_runners.swift": "literal hosted macOS selector audit",
+        "every transitive `needs` dependency": "review-policy runner dependency audit",
+        "verify the actual runner assignment": "review-policy runner placement evidence",
+        "missing runner evidence at the applicable stage blocks this audit": "runner audit stopping rule",
         "fastlane adoption": "forbidden delivery-tooling audit",
         "missing Swift capability": "non-Swift script exception audit",
         "## Audit Swift package settings": "Swift package-settings audit",
@@ -975,10 +1088,30 @@ func validateAuditSkill(_ errors: inout [String]) {
     }
 }
 
-/// Validates positive evidence, bounded monitoring, and remediation-only closure.
+/// Validates format-specific review evidence, bounded hosted monitoring, and remediation-only closure.
 func validateCodexReviewEvidence(_ errors: inout [String]) {
+    let integration = root.appendingPathComponent("ReviewPolicy/README.md")
+    if let contents = readText(integration, errors: &errors) {
+        if !contents.contains("../Guidelines/CICD.md#review-policy-runners") {
+            errors.append("ReviewPolicy/README.md: missing review-policy runner guidance")
+        }
+        if contents.contains("hosted `macos-latest` job when the repository has none") {
+            errors.append("ReviewPolicy/README.md: obsolete hosted review-policy bootstrap fallback")
+        }
+    }
+    validateExecutable(
+        root.appendingPathComponent("Scripts/validate_ci_runners.swift"), description: "CI runner validator",
+        errors: &errors)
     guard let guide = readText(pullRequestsGuideline, errors: &errors) else { return }
     let required = [
+        "`git rev-parse --show-object-format`",
+        "For `sha256`, use [local Codex review]",
+        "For `sha1`, use the [hosted review workflow]",
+        "`git status --porcelain=v1`",
+        "verify `git rev-parse HEAD` matches the PR's full head commit ID",
+        "confirm the fetched ref resolves to the same base commit",
+        "`codex review --base refs/remotes/origin/main`",
+        "full base and head commit IDs, outcome, and P0/P1 dispositions",
         "codex_review_configuration = enabled | disabled | unknown",
         "codex_review_execution = not_started | scheduled | processing | completed",
         "codex_review_expected_sha = <head of the active review round>",
@@ -1005,6 +1138,9 @@ func validateCodexReviewEvidence(_ errors: inout [String]) {
         errors.append("Guidelines/GitHub/PullRequests.md: unconditional Codex review gate: \(forbidden)")
     }
     let outcomes = [
+        "Missing, failed, or incomplete local review | Pending",
+        "Review tied to a stale base or head without verified closure | Pending",
+        "Completed local review for the verified base and head with dispositioned findings | Satisfied when all blockers are cleared",
         "Enabled with a current-head processing signal | `processing` | Pending",
         "Enabled with a completed review covering the expected head and dispositioned findings | `completed` | Satisfied",
         "Unknown with no signal or configuration evidence | `not_started` | Not blocked by absent Codex review | No",
@@ -1016,7 +1152,8 @@ func validateCodexReviewEvidence(_ errors: inout [String]) {
         errors.append("Guidelines/GitHub/PullRequests.md: missing Codex review scenario outcome: \(outcome)")
     }
     if let template = readText(agentsTemplate, errors: &errors),
-        !template.contains("this template does not establish that automatic review is configured")
+        !template.contains("Record undiscoverable hosted configuration as `unknown`")
+            || !template.contains("A generic template supplies no evidence about the repository's hosted settings.")
     {
         errors.append("Templates/AGENTS.md: missing unknown-configuration safeguard")
     }
@@ -1119,8 +1256,10 @@ func main() -> Int32 {
     validateLocalizationScripts(&errors)
     validateXcodeProjectSettingsGuideline(&errors)
     validatePackageCompilerSettingsGuideline(&errors)
+    validatePackageLoggingPolicy(&errors)
     validateExternalDependencyPolicy(&errors)
     validateNetworkingPolicy(&errors)
+    validateSwiftUIFirstPolicy(&errors)
     validateNativeComponentPolicy(&errors)
     validateInteractionRenderingPolicy(&errors)
     validateCodexReviewEvidence(&errors)

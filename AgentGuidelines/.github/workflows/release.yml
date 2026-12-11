@@ -8,18 +8,26 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+
 jobs:
   release:
     name: Create GitHub release
-    runs-on: macos-latest
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Validate guidelines
         run: |
+          Scripts/validate_ci_runners.swift
           Tests/run_tests.swift
           Tests/run_review_policy_tests.swift
+          Tests/run_git_format_tests.swift
           Scripts/validate_guidelines.swift
           Scripts/sync_codex_review_policy.swift check --local-source . --profile central
 
@@ -38,11 +46,7 @@ jobs:
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md
 
-      - name: Create release
+      - name: Publish and verify the immutable release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --verify-tag \
-            --title "$GITHUB_REF_NAME" \
-            --notes-file release-notes.md
+        run: Scripts/build_sha256_bundle.swift publish "$GITHUB_REF_NAME" release-notes.md

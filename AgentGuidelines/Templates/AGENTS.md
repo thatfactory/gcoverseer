@@ -1,5 +1,13 @@
 # Project Instructions
 
+<!-- BEGIN THATFACTORY TASK CHECKOUT CONTRACT v1 -->
+## Task checkout
+
+Before starting a new implementation task, inspect the existing checkout for staged, unstaged, and untracked changes. By default, use that same checkout once it is clean. Create and switch to a task branch based on the current default-branch tip (for example, up-to-date `main` or freshly fetched `origin/main`). Create a linked Git worktree only when the owner explicitly requests one for this task. In that case, create the task branch in the requested worktree and preserve the original checkout.
+
+If the checkout where the work must happen is dirty or another obstruction prevents a clean start, stop work on the task or goal before switching branches or editing files. Identify the affected paths or blocker and ask the owner how to proceed, including whether specific changes may be discarded. Preserve the checkout until the owner answers. Do not stash, commit, carry over, or discard existing changes, or create another checkout to bypass the decision.
+<!-- END THATFACTORY TASK CHECKOUT CONTRACT v1 -->
+
 ## Context
 
 Describe the product or package, supported platforms, and durable constraints. Link to the project README or product documentation instead of duplicating it.
@@ -30,7 +38,9 @@ Read only the guides relevant to the task:
 
 For an application that uses Redux, also read [Redux architecture](AgentGuidelines/Guidelines/Architecture/Redux.md).
 
-For Codex pull-request review, use the linked review evidence rules. If authoritative repository-specific evidence establishes that automatic review is enabled, apply its current-head gate. If the executing agent cannot establish the setting, record it as `unknown`; this template does not establish that automatic review is configured.
+For app and game interface work, also read [User experience](AgentGuidelines/Guidelines/Design/UX.md) when changing task continuity, automatic work, or loading, and [Animations](AgentGuidelines/Guidelines/Design/Animations.md) when changing motion. Apply these experience requirements alongside the framework-specific implementation guide.
+
+For Codex pull-request review, follow the linked review evidence rules for the repository's Git object format. On the hosted path, apply the current-head gate when authoritative repository-specific evidence establishes that automatic review is enabled. Record undiscoverable hosted configuration as `unknown`. A generic template supplies no evidence about the repository's hosted settings.
 
 Keep the following observability contract in the consumer repository's root `AGENTS.md` so implementation agents treat runtime diagnostics as part of lifecycle work. Copy it unchanged and update it when the marker version changes in this template.
 
@@ -81,7 +91,7 @@ Do not create documentation churn for incidental implementation details that are
 Keep the following code-review and PR-lifecycle contracts directly in the consumer repository's root `AGENTS.md`. Synchronize them with `Scripts/sync_codex_review_policy.swift`; both full and review-only profiles use identical canonical text. The template provenance below is development-only: consumer synchronization replaces it with the profile, latest policy revision, and immutable published commit. A Markdown link is not an instruction include.
 
 ```md
-<!-- THATFACTORY CODEX REVIEW POLICY profile=template revision=1 source=local -->
+<!-- THATFACTORY CODEX REVIEW POLICY profile=template revision=2 source=local -->
 <!-- BEGIN THATFACTORY CODE REVIEW CONTRACT v3 -->
 ## Code Review Rules
 
@@ -92,21 +102,23 @@ For each finding, state severity, preconditions, execution path, impact, evidenc
 A follow-up review covers unresolved P0/P1 findings, changes since the previous reviewed commit, and directly affected code. Do not restart a full review of unchanged code. New follow-up findings must be P0/P1 defects introduced by remediation or genuinely hidden by the previous blocker.
 <!-- END THATFACTORY CODE REVIEW CONTRACT v3 -->
 
-<!-- BEGIN THATFACTORY PR LIFECYCLE CONTRACT v1 -->
+<!-- BEGIN THATFACTORY PR LIFECYCLE CONTRACT v2 -->
 ## Pull Request Lifecycle
 
-Finish implementation, inspect the diff, and run relevant local validation before opening a ready-for-review PR. Drafts are for incomplete preparation; mark ready before waiting for automatic review. Keep the review head stable while the initial review runs. One automatic Codex review is the initial review; never duplicate it with a manual request or repeatedly toggle draft/ready state.
+Finish implementation, inspect the diff, and run relevant local validation before opening a ready-for-review PR. Use drafts for incomplete preparation. Keep the review head stable while the initial review runs. Select the initial Codex review method using `git rev-parse --show-object-format`. Use local Codex `/review` for SHA-256 repositories and the hosted review workflow for SHA-1 repositories.
 
-Establish review configuration from repository-specific evidence. Verify the bot, PR, review round, and reviewed commit using PR/request-comment reactions, review submissions, inline threads, and checks. Eyes means processing, not approval; a thumbs-up means no suggestions only for its verified review round. Historical reactions, missing comments, and elapsed time never certify a newer head. Monitor at most five minutes total with bounded, non-accelerating polls; timeout leaves a required gate unresolved and never authorizes merge.
+For local review, use a clean checkout at the exact PR head. Fetch the PR's target branch from the base repository, verify its tip against the PR base, and run `/review` against that branch or `codex review --base <fetched-base-ref>` to cover the full PR diff. Verify the reviewed commits and record the method, full base and head commit IDs, outcome, and P0/P1 dispositions in the PR. A completed local review satisfies the Codex review step. Missing, failed, or stale review evidence leaves the step pending. Use the existing remediation rules when the base or head changes.
 
-Batch accepted P0/P1 fixes, verify them locally, rerun affected checks, and disposition and resolve every review thread. A completed initial review plus an explicitly recorded, locally verified remediation-only delta can satisfy the review gate; do not claim Codex reviewed the newer head. New unrelated scope belongs in another PR. Request at most one delta-scoped verification only when the owner explicitly authorizes it. Do not request reviews after every fix or casually mention the bot to start extra work. Separate Security Review is manual and requires explicit owner instruction.
+For hosted review, establish configuration from repository-specific evidence and mark the PR ready before waiting. Use one automatic review as the initial review. Avoid duplicate manual requests or repeated draft/ready toggles. Verify the bot, PR, review round, and reviewed commit using PR/request-comment reactions, review submissions, inline threads, and checks. Eyes means processing. A thumbs-up means no suggestions only for its verified review round. Historical reactions, missing comments, and elapsed time never certify a newer head. Monitor at most five minutes total with bounded, non-accelerating polls. Timeout leaves a required gate unresolved.
+
+Batch accepted P0/P1 fixes, verify them locally, rerun affected checks, and disposition and resolve every review thread. A completed initial review plus an explicitly recorded, locally verified remediation-only delta can satisfy the review gate. Keep the review record tied to the actual reviewed head. New unrelated scope belongs in another PR. Request at most one delta-scoped verification only when the owner explicitly authorizes it. Do not request reviews after every fix or casually mention the bot to start extra work. Separate Security Review is manual and requires explicit owner instruction.
 
 Before merge, rerun the latest published review-policy check, confirm no required review is pending, no unresolved P0/P1 blocker remains, every thread is dispositioned and resolved, required checks pass on the current head, and existing human approval or merge authorization is satisfied. A bot thumbs-up is not a substitute for required GitHub approval. Opening a PR does not authorize merging it.
-<!-- END THATFACTORY PR LIFECYCLE CONTRACT v1 -->
+<!-- END THATFACTORY PR LIFECYCLE CONTRACT v2 -->
 
 ## Codex review scope
 
-For consumer pull requests, do not substantively review `AgentGuidelines/**` after exact tagged-tree provenance has been verified. Verify its `VERSION`, compare its tree with the matching central tag, and verify the required `.gitattributes` rule. If provenance does not match exactly, review the subtree contents and stop the merge. Report substantive guideline feedback against the central `agent-guidelines` pull request.
+For consumer pull requests, exclude `AgentGuidelines/**` from substantive review after verifying exact tagged-tree provenance at the PR head. Use the [same-format release verification](AgentGuidelines/Guidelines/GitHub/PullRequests.md#consumer-subtree-review-scope) for the committed `VERSION`, subtree tree, and `.gitattributes` rule. If provenance cannot be verified, review the subtree contents and stop the merge. Report substantive guideline feedback against the central `agent-guidelines` pull request.
 ```
 
 The marked block is intentional controlled duplication of the shared review policy. The tracked, synchronized subtree is reviewed centrally in `thatfactory/agent-guidelines`; the root-level instructions ensure the review contract and subtree scope are loaded even when Codex starts from the repository root.

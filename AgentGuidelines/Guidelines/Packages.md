@@ -111,9 +111,15 @@ Accept a deviation only when the nearest applicable `AGENTS.md`, or durable docu
 
 Packages own any diagnostics emitted by their implementation. Follow the shared [logging guide](Logging.md) for AppLogger usage, subsystem identity, package emoji prefixes, domain-owned categories, concise messages, privacy, and test coverage. A consuming application must not reproduce package-internal logs.
 
-Before assigning or changing a package's canonical emoji, inspect the package list on the current `main` branch of the [ThatFactory Swift Package Collection](https://github.com/thatfactory/swift-package-collection) and confirm that no other package uses it. Each package emoji must be unique across ThatFactory so a log prefix identifies one package unambiguously. Treat visually identical emoji spellings that differ only by presentation selectors as the same emoji; do not use an encoding variation to create an apparent distinction.
+## Public collection distribution
 
-Declare the selected emoji in the package's local instructions or documentation, use that exact emoji in its package-local logging gateway, and add or update the matching Swift Package Collection entry as part of the package's publication work. An existing collision, a missing registry entry for a published package, or disagreement among the registry, documentation, and emitted prefix blocks release readiness until reconciled.
+Publishing a GitHub release and enrolling in the [public ThatFactory Swift Package Collection](https://github.com/thatfactory/swift-package-collection) are separate decisions. Apply collection checks only to packages explicitly distributed through the public collection. Establish participation from a known existing listing or an owner-approved distribution decision recorded in local instructions or documentation. Repository visibility, version tags, and GitHub releases alone do not establish participation.
+
+Packages outside that distribution scope can satisfy the logging requirements with local evidence. Skip public collection lookups and updates for those packages. Keep private package metadata in the authorized private scope.
+
+For participating packages that emit logs, check the registered entries on the collection's current `main` branch. Before assigning or changing the emoji, confirm no other registered package uses it. The canonical emoji must be unique among registered packages. Treat spellings that differ only by the Unicode text or emoji presentation selectors (U+FE0E or U+FE0F) as the same emoji when checking for collisions.
+
+Add or update the participating package's collection entry as part of its authorized collection publication work. Release readiness for a participating package that emits logs requires the entry to exist on current `main`, its emoji to match the locally documented and emitted emoji, and its emoji to be unique in the collection.
 
 ## Development workflow
 

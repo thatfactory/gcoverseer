@@ -25,9 +25,10 @@ Use this guide for Apple-platform applications and Swift packages that emit runt
 ## Package emoji
 
 - Every log message emitted by a ThatFactory package starts with that package's canonical emoji followed by one space.
-- Use the emoji registered in the [ThatFactory Swift Package Collection](https://github.com/thatfactory/swift-package-collection).
-- Declare the selected emoji in the package's local instructions or documentation.
+- Declare the canonical emoji and subsystem in the package's local instructions or documentation and verify both against the package's emitted logs.
 - Route package logging through one package-local gateway that owns the subsystem, categories, and emoji prefix. Production call sites must not construct unprefixed package messages directly.
+- Apply [public collection distribution checks](Packages.md#public-collection-distribution) only to participating packages. Local logging evidence is sufficient for packages outside that distribution scope.
+- Packages outside the public collection may intentionally share an emoji. Document why the emoji is shared and how each package stays distinguishable in the logs developers use. Use a distinct subsystem when the log view displays it, or add a stable package label after the emoji, such as `💲 [ingest]` and `💲 [report]`.
 
 ## Message design
 

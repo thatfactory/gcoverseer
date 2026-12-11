@@ -122,7 +122,7 @@ func publishedSnapshot(repository: String) throws -> Snapshot {
     let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("codex-policy-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: temporary) }
-    _ = try command(["git", "init", "--quiet", temporary.path])
+    _ = try command(["git", "init", "--quiet", "--object-format=sha1", temporary.path])
     _ = try command(["git", "fetch", "--quiet", "--no-tags", "--depth=1", repository, selected.2], at: temporary)
     let object = try command(["git", "rev-parse", "FETCH_HEAD"], at: temporary)
     guard object == selected.1 else {
