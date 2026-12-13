@@ -31,7 +31,7 @@
 
 ## C-family interoperability
 
-When a target exposes or consumes C, Objective-C, or C++ interfaces, use Xcode's current `adopt-c-bounds-safety` skill and official compiler documentation for that scoped work. Do not apply C bounds-safety rules to pure Swift targets.
+When a target exposes or consumes C, Objective-C, or C++ interfaces, use Xcode's current `adopt-c-bounds-safety` skill and official compiler documentation for that scoped work. For adoption, establish the length or terminating convention at each public pointer boundary and check its callers before enabling enforcement in a translation unit. Build affected clients and exercise boundary counts. Pure Swift targets fall outside this workflow.
 
 ## Documentation
 

@@ -14,6 +14,8 @@ Only a demonstrated SwiftUI capability gap can justify interoperability. Before 
 
 Do not bypass this rule through controller introspection, a reusable component, or a dependency that hides the same UIKit/AppKit implementation. Inspect the actual UI responsibility, not just the import or wrapper name. The [native-component policy](#native-components-and-presentation) remains an additional requirement; calling a UIKit presenter native does not waive this rule. Unjustified interoperability blocks completion and the [completion audit](../../.agents/skills/agent-guidelines-audit/SKILL.md#audit-swiftui-first-implementation).
 
+For windows that can resize during use, apply [App resizability](../Design/AppResizability.md). For apps that open and save user-owned files, follow [Document-based SwiftUI apps](DocumentApps.md).
+
 ## View structure
 
 - Put SwiftUI dynamic properties such as `@Environment`, `@Query`, `@State`, and `@Binding` before ordinary stored `let` and `var` properties. Keep injected environment dependencies before locally owned state when both are present.
@@ -89,6 +91,8 @@ Consult Apple's [model-data guidance](https://developer.apple.com/documentation/
 - Treat apparent placement inconsistencies as an ownership question first: identify whether Apple or app-authored layout controls the position. Keep valid system-selected differences. For app-authored headers or toolbars, remove deliberate placement overrides where a native semantic equivalent supports the interaction. A custom equivalent remains subject to the capability-gap, owner-approval, and durable-exception requirements above; existing custom code is not an exception.
 - Keep app-specific content actions within their intended scope; ordinary custom content layout does not itself replace native system behavior or require a capability-gap exception. An app-authored Close button is not automatically system-owned: determine its action semantics and whether it replaces a supported native control. For standard controls, explicit placement APIs can express a documented platform requirement when semantic APIs do not cover it; record the Apple guidance and target-specific reason. This does not permit overriding system-owned controls for visual uniformity. Align design artifacts with the supported native behavior rather than treating fixed mockup coordinates as authoritative.
 
+Give toolbar items a title and image the system can present in different arrangements. Exercise the primary action and overflow menu at a constrained size. When the system’s default ordering obscures an important action, use the SDK-supported visibility priority for that item. [Apple’s vertical bar and overflow guidance](https://developer.apple.com/videos/play/tech-talks/111462/)
+
 Consult Apple's [toolbar design guidance](https://developer.apple.com/design/human-interface-guidelines/toolbars) and [toolbar placement semantics](https://developer.apple.com/documentation/swiftui/toolbaritemplacement) for current platform behavior. Apply the same ownership principle to UIKit/AppKit navigation bars, toolbars, and window chrome.
 
 ### Presentation ownership
@@ -162,7 +166,7 @@ Apple's [iOS Memory Deep Dive](https://developer.apple.com/videos/play/wwdc2018/
 - Use `#Preview`.
 - Use `@Previewable` for interactive preview state when appropriate.
 - Keep preview fixtures deterministic and lightweight.
-- After UI changes, follow [Xcode MCP and visual verification](../Xcode/MCP.md) when runtime verification adds meaningful confidence.
+- For meaningful UI changes, complete [visual verification before review](../Xcode/MCP.md#visual-verification-before-review). Use a representative preview for static appearance and exercise changed behavior on a supported runtime.
 
 ## Localization
 

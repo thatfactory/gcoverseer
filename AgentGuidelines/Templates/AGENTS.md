@@ -38,6 +38,8 @@ Read only the guides relevant to the task:
 
 For an application that uses Redux, also read [Redux architecture](AgentGuidelines/Guidelines/Architecture/Redux.md).
 
+When an application change affects live window resizing, system-facing actions or user-owned documents, follow the applicable guide in [App resizability](AgentGuidelines/Guidelines/Design/AppResizability.md), [App Intents](AgentGuidelines/Guidelines/AppIntents.md), or [Document-based SwiftUI apps](AgentGuidelines/Guidelines/Swift/DocumentApps.md).
+
 For app and game interface work, also read [User experience](AgentGuidelines/Guidelines/Design/UX.md) when changing task continuity, automatic work, or loading, and [Animations](AgentGuidelines/Guidelines/Design/Animations.md) when changing motion. Apply these experience requirements alongside the framework-specific implementation guide.
 
 For Codex pull-request review, follow the linked review evidence rules for the repository's Git object format. On the hosted path, apply the current-head gate when authoritative repository-specific evidence establishes that automatic review is enabled. Record undiscoverable hosted configuration as `unknown`. A generic template supplies no evidence about the repository's hosted settings.
@@ -91,7 +93,7 @@ Do not create documentation churn for incidental implementation details that are
 Keep the following code-review and PR-lifecycle contracts directly in the consumer repository's root `AGENTS.md`. Synchronize them with `Scripts/sync_codex_review_policy.swift`; both full and review-only profiles use identical canonical text. The template provenance below is development-only: consumer synchronization replaces it with the profile, latest policy revision, and immutable published commit. A Markdown link is not an instruction include.
 
 ```md
-<!-- THATFACTORY CODEX REVIEW POLICY profile=template revision=2 source=local -->
+<!-- THATFACTORY CODEX REVIEW POLICY profile=template revision=4 source=local -->
 <!-- BEGIN THATFACTORY CODE REVIEW CONTRACT v3 -->
 ## Code Review Rules
 
@@ -102,19 +104,21 @@ For each finding, state severity, preconditions, execution path, impact, evidenc
 A follow-up review covers unresolved P0/P1 findings, changes since the previous reviewed commit, and directly affected code. Do not restart a full review of unchanged code. New follow-up findings must be P0/P1 defects introduced by remediation or genuinely hidden by the previous blocker.
 <!-- END THATFACTORY CODE REVIEW CONTRACT v3 -->
 
-<!-- BEGIN THATFACTORY PR LIFECYCLE CONTRACT v2 -->
+<!-- BEGIN THATFACTORY PR LIFECYCLE CONTRACT v4 -->
 ## Pull Request Lifecycle
 
 Finish implementation, inspect the diff, and run relevant local validation before opening a ready-for-review PR. Use drafts for incomplete preparation. Keep the review head stable while the initial review runs. Select the initial Codex review method using `git rev-parse --show-object-format`. Use local Codex `/review` for SHA-256 repositories and the hosted review workflow for SHA-1 repositories.
 
-For local review, use a clean checkout at the exact PR head. Fetch the PR's target branch from the base repository, verify its tip against the PR base, and run `/review` against that branch or `codex review --base <fetched-base-ref>` to cover the full PR diff. Verify the reviewed commits and record the method, full base and head commit IDs, outcome, and P0/P1 dispositions in the PR. A completed local review satisfies the Codex review step. Missing, failed, or stale review evidence leaves the step pending. Use the existing remediation rules when the base or head changes.
+Before each local review, verify that the executable running it matches the latest stable Codex CLI release from `openai/codex`. Record the installed version, upstream release tag, and check time in the PR. If the versions differ or freshness cannot be verified, keep the review pending until the check passes.
+
+For local review, use a clean checkout at the exact PR head. Fetch the target branch from the base repository and verify its tip against the PR base. Explicitly select `gpt-6.2-sol` with `high` reasoning effort by default or `xhigh` when warranted. Set the session model, `review_model`, and effort for the review invocation. Run `/review` against the verified branch or use `codex review` with `--base <fetched-base-ref>` to cover the full PR diff. Record the observed model and effort, method, full base and head commit IDs, outcome, and P0/P1 dispositions in the PR. If the required settings are unavailable or unverified, leave the review pending without substituting a model. A completed, verified local review satisfies the Codex review step. Missing, failed, or stale evidence leaves it pending. Apply the existing remediation rules when the base or head changes.
 
 For hosted review, establish configuration from repository-specific evidence and mark the PR ready before waiting. Use one automatic review as the initial review. Avoid duplicate manual requests or repeated draft/ready toggles. Verify the bot, PR, review round, and reviewed commit using PR/request-comment reactions, review submissions, inline threads, and checks. Eyes means processing. A thumbs-up means no suggestions only for its verified review round. Historical reactions, missing comments, and elapsed time never certify a newer head. Monitor at most five minutes total with bounded, non-accelerating polls. Timeout leaves a required gate unresolved.
 
 Batch accepted P0/P1 fixes, verify them locally, rerun affected checks, and disposition and resolve every review thread. A completed initial review plus an explicitly recorded, locally verified remediation-only delta can satisfy the review gate. Keep the review record tied to the actual reviewed head. New unrelated scope belongs in another PR. Request at most one delta-scoped verification only when the owner explicitly authorizes it. Do not request reviews after every fix or casually mention the bot to start extra work. Separate Security Review is manual and requires explicit owner instruction.
 
 Before merge, rerun the latest published review-policy check, confirm no required review is pending, no unresolved P0/P1 blocker remains, every thread is dispositioned and resolved, required checks pass on the current head, and existing human approval or merge authorization is satisfied. A bot thumbs-up is not a substitute for required GitHub approval. Opening a PR does not authorize merging it.
-<!-- END THATFACTORY PR LIFECYCLE CONTRACT v2 -->
+<!-- END THATFACTORY PR LIFECYCLE CONTRACT v4 -->
 
 ## Codex review scope
 

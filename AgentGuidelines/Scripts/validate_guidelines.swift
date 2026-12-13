@@ -242,6 +242,27 @@ func validateCatalog(_ errors: inout [String]) {
     }
 }
 
+/// Checks that every skill in the latest reviewed export has a row in the coverage map.
+func validateXcodeSkillCoverage(_ errors: inout [String]) {
+    struct Inventory: Decodable {
+        let skills: [String: String]
+    }
+
+    guard let guide = readText(root.appendingPathComponent("Guidelines/Xcode/MCP.md"), errors: &errors) else { return }
+    do {
+        let data = try Data(contentsOf: root.appendingPathComponent("XcodeSkills/history.json"))
+        guard let latest = try JSONDecoder().decode([Inventory].self, from: data).last, !latest.skills.isEmpty else {
+            errors.append("XcodeSkills/history.json: missing reviewed export")
+            return
+        }
+        for name in latest.skills.keys.sorted() where !guide.contains("\n| `\(name)` | ") {
+            errors.append("Guidelines/Xcode/MCP.md: missing coverage row for \(name)")
+        }
+    } catch {
+        errors.append("XcodeSkills/history.json: \(error)")
+    }
+}
+
 /// Validates the semantic version and matching changelog heading.
 func validateVersion(_ errors: inout [String]) {
     guard let version = readText(versionFile, errors: &errors)?.trimmingCharacters(in: .whitespacesAndNewlines) else {
@@ -694,8 +715,9 @@ func validateExternalDependencyPolicy(_ errors: inout [String]) {
             "## Tooling and automation": "CI/CD tooling policy section",
             "## Private repository dependencies": "private repository dependency authentication section",
             "### Review policy runners": "required review-policy runner selection",
-            "Every GitHub Actions job that can run on macOS must use approved self-hosted macOS capacity":
+            "Every job that can run on macOS uses approved self-hosted macOS":
                 "self-hosted macOS requirement",
+            ".github/hosted-runner-exceptions.json": "job-specific exception record",
             "never approve untrusted fork workflows": "persistent runner fork protection",
             "every job it depends on through `needs`": "review-policy prerequisite coverage",
             "runs-on: [self-hosted, macOS]": "self-hosted aggregate check example",
@@ -1039,7 +1061,8 @@ func validateAuditSkill(_ errors: inout [String]) {
         "Guidelines/CICD.md": "shared CI/CD guide reference",
         "## Audit macOS runner placement": "macOS runner audit",
         "Guidelines/CICD.md#macos-runner-selection": "canonical macOS runner guidance",
-        "Scripts/validate_ci_runners.swift": "literal hosted macOS selector audit",
+        "Scripts/validate_ci_runners.swift": "runner validation command",
+        ".github/hosted-runner-exceptions.json": "hosted job exception audit",
         "every transitive `needs` dependency": "review-policy runner dependency audit",
         "verify the actual runner assignment": "review-policy runner placement evidence",
         "missing runner evidence at the applicable stage blocks this audit": "runner audit stopping rule",
@@ -1110,7 +1133,8 @@ func validateCodexReviewEvidence(_ errors: inout [String]) {
         "`git status --porcelain=v1`",
         "verify `git rev-parse HEAD` matches the PR's full head commit ID",
         "confirm the fetched ref resolves to the same base commit",
-        "`codex review --base refs/remotes/origin/main`",
+        "codex review -c 'model=\"gpt-6.2-sol\"' -c 'review_model=\"gpt-6.2-sol\"'",
+        "-c 'model_reasoning_effort=\"high\"' --base refs/remotes/origin/main",
         "full base and head commit IDs, outcome, and P0/P1 dispositions",
         "codex_review_configuration = enabled | disabled | unknown",
         "codex_review_execution = not_started | scheduled | processing | completed",
@@ -1139,6 +1163,8 @@ func validateCodexReviewEvidence(_ errors: inout [String]) {
     }
     let outcomes = [
         "Missing, failed, or incomplete local review | Pending",
+        "CLI was stale at review start or version evidence is missing | Pending",
+        "Model or effort differs from policy or lacks run evidence | Pending",
         "Review tied to a stale base or head without verified closure | Pending",
         "Completed local review for the verified base and head with dispositioned findings | Satisfied when all blockers are cleared",
         "Enabled with a current-head processing signal | `processing` | Pending",
@@ -1242,6 +1268,7 @@ func main() -> Int32 {
     var errors: [String] = []
     validateLinks(&errors)
     validateCatalog(&errors)
+    validateXcodeSkillCoverage(&errors)
     validateVersion(&errors)
     validateReadmeContract(&errors)
     validatePublicContent(&errors)

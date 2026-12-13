@@ -2,6 +2,44 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.0.65] - 2026-12-11
+
+### Changed
+
+- Require visual comparison with a supplied design or acceptance criteria before submitting meaningful UI changes for independent review. The completion audit checks the affected supported platforms, runtime interactions and evidence from corrected states alongside the normal automated tests.
+- Bring SDK declaration, availability, deprecation and concurrency checks together in the Xcode guide. Document the optional headless MCP workflow and how agents discover the capabilities of their active session.
+
+## [0.0.64] - 2026-12-11
+
+### Added
+
+- Add the `import-xcode-skills` maintainer skill, a versioned inventory of the 11 skills exported by Xcode 27.2 (27B52), and a map from each skill to the guides to review on the next import.
+- Add guides for live window resizing and iPhone Duo, App Intents system integration, and document-based SwiftUI apps. Feature adoption is optional. The consumer audit checks only the integrations and window configurations within the product’s supported or requested scope.
+
+### Changed
+
+- Diagram Codex's use of Xcode as an MCP provider and refine guidance for toolbar overflow, device targeting, translation context, C bounds safety and profiling.
+
+## [0.0.63] - 2026-12-11
+
+### Changed
+
+- Require the executable used for a local PR review to match OpenAI’s latest stable Codex CLI release at review start. Review-policy revision 4 and the completion audit require the installed version, upstream release, and check time in the PR record.
+
+## [0.0.62] - 2026-12-11
+
+### Changed
+
+- Pin local Codex PR reviews to GPT-6.2 Sol with High reasoning by default and optional Extra High. Review-policy revision 3 requires the observed model and effort in the PR record. The completion audit checks that evidence when a PR relies on local review.
+- Include a recommendation and its rationale when the guidelines update skill asks the owner to choose audit coverage.
+
+## [0.0.61] - 2026-12-11
+
+### Changed
+
+- Require a documented exception for each GitHub-hosted job. The runner validator checks the workflow filename, job ID, reason, and revisit condition. The completion audit verifies the reason, scope, and actual placement.
+- Document provider-mandated npm trusted publishing and a read-only wait that frees the only runner needed for validation. Consumers adopt enforcement by updating the review-policy action pin together with their exception records.
+
 ## [0.0.60] - 2026-12-10
 
 ### Added

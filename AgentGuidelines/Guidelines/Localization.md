@@ -46,7 +46,7 @@ Storefront metadata uses separate App Store locale identifiers and files. Follow
 
 ## Agent workflow
 
-1. Inspect the consumer's local localization instructions and catalogs.
+1. Inspect the consumer's local localization instructions and catalogs. Give the translation coordinator the product glossary, target locales and the UI context for ambiguous terms. Include user-visible Info.plist text and system-facing [App Intents metadata](AppIntents.md#model-the-action-and-its-data) when the changed feature exposes them.
 2. Ask Xcode's current documentation or localization capability for the supported workflow.
 3. Add the key, source-language value, and translator comment directly to the catalog. Mark an explicitly maintained generated-symbol entry as manual and use named placeholders for formatted values.
 4. Inspect the generated API through Xcode's catalog inspector or, when needed, `xcrun xcstringstool generate-symbols`. Use the generated property or function from Swift.
