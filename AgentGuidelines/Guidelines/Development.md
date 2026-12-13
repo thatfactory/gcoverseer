@@ -4,6 +4,12 @@
 
 Apply the [task checkout instructions](../Templates/AGENTS.md#task-checkout) from the repository root `AGENTS.md` before updating guidelines or beginning implementation. Run `git status --short --branch --untracked-files=all` in the checkout the owner uses. Once it is clean, a command such as `git switch --no-track -c <task-branch> origin/main` after a fetch starts the branch at the remote tip without moving local `main`. Substitute the repository's actual remote and default branch. Using a remote tip still requires a clean working directory and index.
 
+## Optional platform capabilities
+
+Each product chooses the system integrations, devices and window configurations it supports. Suggest a capability when it would help someone do a concrete task. For example, a frequently repeated action might merit an App Shortcut. The owner can adopt it, defer it or omit it. The audit accepts each choice without an exception record.
+
+Scope implementation checks to behavior the product already promises or the owner requested. An app offering a shortcut to add an item should verify that action from Shortcuts. An app supporting a defined range of window sizes should verify changes within that range. Additional integrations, screens and device poses are suggestions and carry no release gate. Core engineering requirements, including [Swift concurrency and actor isolation](Swift/Swift.md#state-and-isolation), remain mandatory for the code that ships.
+
 ## Reusability first
 
 When developing a new feature or responding to a feature request, consider shared code first. If the code fits an existing package, suggest extending that package instead of adding the implementation directly to an application. Also consider whether the change belongs in a new Swift package, even when that package does not exist yet. Prefer reusable, focused package APIs when they can serve more than one consumer.
@@ -43,7 +49,7 @@ Keep each subtree update in its own commit. In the pull-request description, sta
 
 ## Completion audit
 
-For runtime UI verification, follow [Device Hub, physical devices, and simulators](Xcode/DeviceInteraction.md) together with the consumer's local environment constraints. Plan the observable outcome and cleanup before starting a session.
+For meaningful UI changes, complete [visual verification before review](Xcode/MCP.md#visual-verification-before-review). For runtime interaction, follow [Device Hub, physical devices, and simulators](Xcode/DeviceInteraction.md) together with the consumer's local environment constraints. Plan the observable outcome and cleanup before starting a session.
 
 Before claiming implementation is complete, handing work to the user, preparing, opening, or updating a pull request, declaring merge readiness, or preparing a release, invoke `$agent-guidelines-audit`.
 

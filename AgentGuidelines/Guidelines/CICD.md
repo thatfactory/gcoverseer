@@ -24,13 +24,32 @@ Run organization-wide maintenance on trusted self-hosted macOS from the protecte
 
 ## macOS runner selection
 
-Every GitHub Actions job that can run on macOS must use approved self-hosted macOS capacity. Apply this to PR and default-branch CI, validators, reporting and aggregate jobs, maintenance, and releases. A portable job can run on macOS even when its current selector says `ubuntu-latest`. Reserve GitHub-hosted runners for a documented OS requirement that macOS cannot satisfy, such as a Linux container action or a Windows build.
+Run repository-defined GitHub Actions jobs on approved self-hosted capacity by default. Every job that can run on macOS uses approved self-hosted macOS unless it has a documented job-specific exception. This covers CI, validators, reporting and aggregate jobs, maintenance, and releases. An existing Ubuntu selector, ordinary queue delay, or offline runner does not justify moving work to GitHub-hosted capacity.
+
+Permit a GitHub-hosted job only for a demonstrated requirement that approved self-hosted capacity cannot meet. Examples include an OS-specific build, a provider that requires a hosted runner for its publishing identity, and a read-only wait job that would otherwise occupy the only runner needed to produce the result it awaits. Scope the exception to the affected job. For [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/#supported-cicd-providers), keep independent preflight and tests self-hosted. For a single-runner dependency, keep validation, signing, and deployment self-hosted.
+
+Record each exception in the consumer's `.github/hosted-runner-exceptions.json`, keyed by the exact workflow filename and job ID. Give the concrete reason and a condition for revisiting or removing it. Omit the file when every job has verifiable self-hosted placement. For example:
+
+```json
+{
+  "publish.yml": {
+    "publish": {
+      "reason": "npm requires GitHub-hosted execution for this OIDC publishing job.",
+      "revisitWhen": "npm supports trusted publishing from our self-hosted runner."
+    },
+    "wait-for-candidate": {
+      "reason": "This read-only job waits for candidate CI that needs our only Mac.",
+      "revisitWhen": "Candidate completion can trigger the next job directly or independent runner capacity is available."
+    }
+  }
+}
+```
 
 Select the repository's documented self-hosted macOS labels, verify the runner group grants access to the repository and workflow, and reuse a compatible job when practical. Busy or offline runners remain the configured target. If a job lacks approved compatible capacity, keep the affected validation blocked until the runner is available or the trust boundary is resolved.
 
 Allow only trusted code and workflow definitions onto persistent runners. For public repositories that use persistent runners, confirm GitHub requires approval for all external contributors and never approve untrusted fork workflows for that runner. Use trusted pushes to maintainer-controlled branches to validate reviewed changes, or use an approved disposable or ephemeral self-hosted macOS runner isolated from the persistent pool. A reviewed fork contribution can move to a trusted branch after a maintainer verifies the exact changes and workflow definitions. Preserve the [runner trust boundary](#private-repository-dependencies) and keep the required check pending until an eligible run passes.
 
-Run `Scripts/validate_ci_runners.swift` from a trusted guidelines checkout against the repository root before opening a PR and in CI. It rejects literal GitHub-hosted macOS runner labels in workflow selectors. For matrices, reusable workflows, custom groups, and jobs using another OS label, resolve the effective placement and platform requirement in the [completion audit](../.agents/skills/agent-guidelines-audit/SKILL.md#audit-macos-runner-placement).
+Run `Scripts/validate_ci_runners.swift` from a trusted guidelines checkout against the repository root before opening a PR and in CI. It verifies self-hosted placement or requires a matching exception for each job, including jobs reached through reusable workflows. A local call uses the checked-in definition. For an external call, pin the full Git commit so the audited jobs match what GitHub runs. The validator uses read-only GitHub CLI access to inspect that revision and nested calls. Key any external exception by the full `owner/repo/.github/workflows/file.yml@commit` reference and the executing job ID. An unreadable callee blocks validation. It rejects stale records and missing reasons or revisit conditions. Use explicit block mappings for workflow and job definitions. Selectors whose effective placement is variable or opaque require a job record and an [audit of every possible placement](../.agents/skills/agent-guidelines-audit/SKILL.md#audit-macos-runner-placement). Give self-hosted groups and matrices a literal `self-hosted` label where possible. GitHub-managed services without a repository-defined workflow selector are outside this check.
 
 ## Runner toolchain
 

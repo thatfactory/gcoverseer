@@ -186,7 +186,7 @@ let tests: [(String, () throws -> Void)] = [
         }
     ),
     (
-        "policy revision 2 replaces the legacy lifecycle in both formats and profiles",
+        "the current policy replaces the legacy lifecycle in both formats and profiles",
         {
             let fixture = try Fixture()
             defer { fixture.cleanup() }
@@ -209,11 +209,13 @@ let tests: [(String, () throws -> Void)] = [
                 let unchanged = try fixture.sync("check", consumer.root, profile: consumer.profile)
                 try require(unchanged.status == 0, unchanged.output)
             }
-            try write("2\n", fixture.repository.appendingPathComponent("ReviewPolicy/VERSION"))
+            let version = try read(sourceRoot.appendingPathComponent("ReviewPolicy/VERSION"))
+            let revision = version.trimmingCharacters(in: .whitespacesAndNewlines)
+            try write(version, fixture.repository.appendingPathComponent("ReviewPolicy/VERSION"))
             try write(fixture.canonical, fixture.repository.appendingPathComponent("ReviewPolicy/Policy.md"))
             _ = try git(["add", "."], at: fixture.repository)
-            _ = try git(["commit", "--quiet", "-m", "Policy two"], at: fixture.repository)
-            _ = try git(["tag", "codex-review-v2"], at: fixture.repository)
+            _ = try git(["commit", "--quiet", "-m", "Publish current policy"], at: fixture.repository)
+            _ = try git(["tag", "codex-review-v\(revision)"], at: fixture.repository)
             for consumer in consumers {
                 let stale = try fixture.sync("check", consumer.root, profile: consumer.profile)
                 try require(stale.status != 0, "old revision accepted")
@@ -224,6 +226,9 @@ let tests: [(String, () throws -> Void)] = [
 
                 let file = consumer.root.appendingPathComponent("AGENTS.md")
                 let installed = try read(file)
+                try require(
+                    installed.contains("gpt-6.2-sol") && installed.contains("`xhigh`"), "local model policy missing")
+                try require(installed.contains("latest stable Codex CLI release"), "CLI freshness policy missing")
                 try require(!installed.contains(Fixture.legacyLifecycle), "legacy contract survived the update")
                 try write(installed + "\n" + Fixture.legacyLifecycle + "\n", file)
                 let duplicated = try fixture.sync("check", consumer.root, profile: consumer.profile)

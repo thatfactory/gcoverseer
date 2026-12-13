@@ -1,9 +1,21 @@
 ---
 name: Nightly Tests
 
+run-name: Nightly Tests ${{ inputs.mode }} ${{ inputs.slot }}
+
 on:
-  schedule:
-    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Manual or scheduled run
+        type: choice
+        options: [manual, timer]
+        default: manual
+        required: true
+      slot:
+        description: UTC date supplied by the timer (YYYYMMDD)
+        type: string
+        required: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,13 +31,5 @@ jobs:
         with:
           clean: true
 
-      - name: Clear SwiftPM Caches
-        run: |
-          rm -rf ~/.swiftpm
-          rm -rf ~/Library/Caches/org.swift.swiftpm
-          rm -rf ~/Library/org.swift.swiftpm
-          rm -rf .swiftpm
-          rm -rf .build
-
       - name: Run Tests
-        run: swift test -v
+        run: swift test -v --disable-dependency-cache --scratch-path "$RUNNER_TEMP/nightly-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

@@ -1,0 +1,19 @@
+[
+  {
+    "build" : "27B52",
+    "skills" : {
+      "adopt-c-bounds-safety" : "813350dd111d28161834c7c5d52d2651baaae747bfd616bf4d2c382c3ccc7994",
+      "app-intents-specialist" : "62c04640b3016b0862b3ebf33017bded75865e27a361adb18fe7bc11eda2005d",
+      "app-intents-whats-new-27" : "ba7f139f478d887ca6a27f5f8862b602799e0f6fdd35f256d241d8ca1ea147c3",
+      "app-resizability" : "c51eb9b534fa754156c3365a7b1c648902d34e046635740297c6a2dfe21cd6c9",
+      "audit-xcode-security-settings" : "101d982824523d9cbbdf001c80a6efc4bb16595b4631ae53dbd98174b8f9fc5d",
+      "building-document-based-swiftui-applications" : "851f5d32a5810e623ca787aa218fc969facffaf19beb74eb9e542d6656377362",
+      "device-interaction" : "60b3835f4a4fa4c8f6eb9272d3d7b41de1b3f827fdece95f8d86675c896560dd",
+      "modernize-tests" : "a135acf8a49579f5a65bc3398d4cbda56c7d4facd77a5918d15756ce461a7039",
+      "swiftui-specialist" : "322b6512277651cfbd827dba856882dc1ca7c61d7d592f159fba91f7ccb1bf5f",
+      "swiftui-whats-new-27" : "cba25f0c653d15537057a0f9b1472590cafb34d7de6cd882e2fad590eb75baeb",
+      "xctrace" : "c4432f69f5425e0800283f020ab9b1fcdf7fd7a513363a493fa04c4993a579db"
+    },
+    "version" : "27.2"
+  }
+]
